@@ -1,0 +1,94 @@
+{
+  "project": "bpmfinder",
+  "profile": "static-web",
+  "tasks": [
+    {
+      "id": "MV-001",
+      "phase": "production",
+      "title": "music-mv handoff module on app.html",
+      "owner": "delta",
+      "description": "SHIPPED 2026-11-03 (local, not deployed). New self-contained section #mvModule inside #bpm-finder-app: shows BPM, first beat, beat count and length, and builds song.json for the music-mv agent skill. bpm-detective returns only a scalar BPM, so the beat grid is computed in-page: 10 ms onset-strength envelope scored against 100 candidate phases of the beat period, best phase wins. Nothing is uploaded.",
+      "acceptance": [
+        "module renders before any file is dropped, buttons disabled",
+        "uploading a track fills BPM, first beat, beats, length",
+        "Download song.json and Copy agent prompt enable only after a grid exists",
+        "no console errors on the page"
+      ],
+      "evidence": [
+        "playwright on http://127.0.0.1:8791/app.html with Truth_Behind_The_Eye.mp3: bpmValue 148.0, mvBpm 148.0, mvOffset 0.09 s, mvBeats 445, mvDur 180.1 s, both buttons enabled, ERRORS []",
+        "node --check on the extracted module block: exit 0",
+        "before upload: module true, bpm '--', beats '--', download disabled"
+      ],
+      "status": "done",
+      "depends_on": [],
+      "files": [
+        "app.html"
+      ],
+      "prove": "NODE_PATH=C:\\Users\\justi\\source\\LYGOapps\\node_modules node bpmtest.js (serves app.html on 8791, uploads a track, asserts the four grid cells)",
+      "worker": "delta"
+    },
+    {
+      "id": "MV-002",
+      "phase": "production",
+      "title": "Forge board wiring for bpmfinder",
+      "owner": "delta",
+      "description": "SHIPPED 2026-11-03. This TASKS.json is the project's board registration: the Forge discovers projects by the presence of TASKS.json under D:/LYGO_PROJECTS/<project>. No harness config needed.",
+      "acceptance": [
+        "board.py list bpmfinder returns these cards"
+      ],
+      "evidence": [
+        "board.py list bpmfinder after writing this file"
+      ],
+      "status": "done",
+      "depends_on": [],
+      "files": [
+        "TASKS.json"
+      ],
+      "prove": "python C:/Users/justi/lygo/forge/tools/board.py list bpmfinder",
+      "worker": "delta"
+    },
+    {
+      "id": "MV-003",
+      "phase": "release",
+      "title": "Deploy the module to bpmfinder.ca",
+      "owner": "steward",
+      "description": "PENDING. The change is local on D:/LYGO_PROJECTS/bpmfinder (branch main, uncommitted). Publishing is gated: commit, push to DeepSeekOracle/bpmfinder, then verify the live page. GitHub Pages serves main / root, custom domain bpmfinder.ca.",
+      "acceptance": [
+        "live https://bpmfinder.ca/app.html contains id=mvModule",
+        "live page: upload a track, four grid cells populate",
+        "sitemap unchanged (no new URL) or updated if a page is added"
+      ],
+      "evidence": [],
+      "status": "pending",
+      "depends_on": [
+        "MV-001"
+      ],
+      "files": [
+        "app.html",
+        "sitemap.xml"
+      ],
+      "prove": "curl -s https://bpmfinder.ca/app.html | findstr mvModule",
+      "worker": "steward"
+    },
+    {
+      "id": "MV-004",
+      "phase": "production",
+      "title": "Prove the handoff end to end with one real MV",
+      "owner": "steward",
+      "description": "PENDING. Take song.json from a real track, run the music-mv skill against it with a coding agent, and confirm the beats are actually where the picture cuts. This is the only way to know the phase estimate is right, not merely plausible.",
+      "acceptance": [
+        "one 30-60 s clip rendered from the grid",
+        "cuts land on the beat grid within one frame at 24 fps",
+        "the offset shown by the module matches where the first cut lands"
+      ],
+      "evidence": [],
+      "status": "pending",
+      "depends_on": [
+        "MV-001"
+      ],
+      "files": [],
+      "prove": "ffprobe the render; compare cut timestamps to song.json beats.times_s",
+      "worker": "steward"
+    }
+  ]
+}

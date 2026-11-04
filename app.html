@@ -956,6 +956,26 @@
     .pulse-dot.on { animation: none; background: var(--amber); }
     .lygo-pulse-node { animation: none; }
   }
+
+  /* ---- music-mv module: beat-grid handoff ---- */
+  .mv-module { margin: 1.5rem 0 0; padding: 1.1rem 1.15rem 1.2rem; border: 1px solid rgba(62,168,160,0.30); border-radius: 14px; background: linear-gradient(180deg, rgba(62,168,160,0.07), rgba(10,18,6,0.35)); }
+  .mv-eyebrow { margin: 0 0 .3rem; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .mv-head h2 { margin: 0 0 .35rem; font-size: 1.15rem; color: var(--text, #f2ece3); }
+  .mv-lede { margin: 0 0 .9rem; font-size: 13px; line-height: 1.55; color: rgba(242,236,227,.78); max-width: 64ch; }
+  .mv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: .5rem; margin-bottom: .9rem; }
+  .mv-stat { display: flex; flex-direction: column; gap: .15rem; padding: .5rem .6rem; border-radius: 10px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.07); }
+  .mv-k { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: rgba(242,236,227,.55); }
+  .mv-v { font-size: 16px; font-variant-numeric: tabular-nums; color: var(--teal); }
+  .mv-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .55rem; }
+  .mv-actions button { padding: .5rem .85rem; border-radius: 9px; border: 1px solid rgba(62,168,160,.45); background: rgba(62,168,160,.12); color: var(--text, #f2ece3); font-size: 13px; cursor: pointer; transition: background .15s ease; }
+  .mv-actions button:disabled { opacity: .45; cursor: not-allowed; }
+  .mv-actions button:hover:not(:disabled) { background: rgba(62,168,160,.24); }
+  .mv-note { margin: 0 0 .55rem; font-size: 12px; color: rgba(242,236,227,.6); }
+  .mv-steps { font-size: 13px; color: rgba(242,236,227,.8); }
+  .mv-steps summary { cursor: pointer; color: var(--teal); }
+  .mv-steps ol { margin: .5rem 0 .4rem 1.15rem; padding: 0; }
+  .mv-steps li { margin: .2rem 0; }
+  .mv-steps a { color: var(--amber); }
 </style>
 </head>
 <body>
@@ -1116,6 +1136,42 @@
     <a class="share-btn reddit" id="shareReddit" href="#" target="_blank" rel="noopener noreferrer">Reddit</a>
     <button type="button" class="share-btn copy" id="shareCopy">Copy link</button>
   </div>
+
+  <section class="mv-module" id="mvModule" aria-labelledby="mvTitle">
+    <div class="mv-head">
+      <p class="mv-eyebrow">Module · music-mv</p>
+      <h2 id="mvTitle">Turn this track into a music video</h2>
+      <p class="mv-lede">Your tempo becomes a beat grid and a handoff file your coding agent can run.
+        Every frame is drawn in code — no video model, no render farm, and nothing leaves this browser.</p>
+    </div>
+    <div class="mv-grid" aria-live="polite">
+      <div class="mv-stat"><span class="mv-k">BPM</span><span class="mv-v" id="mvBpm">--</span></div>
+      <div class="mv-stat"><span class="mv-k">First beat</span><span class="mv-v" id="mvOffset">--</span></div>
+      <div class="mv-stat"><span class="mv-k">Beats</span><span class="mv-v" id="mvBeats">--</span></div>
+      <div class="mv-stat"><span class="mv-k">Length</span><span class="mv-v" id="mvDur">--</span></div>
+    </div>
+    <div class="mv-actions">
+      <button type="button" id="mvDownload" disabled>Download song.json</button>
+      <button type="button" id="mvPrompt" disabled>Copy agent prompt</button>
+    </div>
+    <p class="mv-note" id="mvNote">Drop a track above and the beat grid appears here.</p>
+    <details class="mv-steps">
+      <summary>Six steps, four styles</summary>
+      <ol>
+        <li>Read the song — tempo, beats, lyric timing.</li>
+        <li>Pick a style.</li>
+        <li>Draw the character, in one code file so it stays on model.</li>
+        <li>Storyboard.</li>
+        <li>Sketch the frames, then render the full film.</li>
+        <li>Review and revise with you.</li>
+      </ol>
+      <p>Styles: 320×180 pixel art with a 24-colour palette, paper collage, crayon picture-book,
+        and paper diorama. Renderer is HyperFrames + FFmpeg.</p>
+      <p>Source and tutorial:
+        <a href="https://github.com/Win-Hao/music-mv" target="_blank" rel="noopener noreferrer">github.com/Win-Hao/music-mv</a>
+        (MIT). This module only builds the handoff — the agent does the rendering.</p>
+    </details>
+  </section>
 </main>
 
 
@@ -1462,6 +1518,7 @@
     }
     updateDelayTable(bpm);
     updateShareLinks(bpm);
+    if (window.mvSchedule) window.mvSchedule();
   }
 
   function updateShareLinks(bpm) {
@@ -1611,6 +1668,7 @@
     confRow.style.display = 'flex';
     confFill.style.width = `${Math.round(confidence * 100)}%`;
     confFill.style.background = confidence > 0.7 ? '#3ea8a0' : confidence > 0.4 ? '#e8a13c' : '#d9634a';
+    if (window.mvRefresh) window.mvRefresh();
     if (confidence < 0.4) {
       setStatus('Low confidence — check ÷2/×2, or verify with tap tempo.', true);
     }
@@ -1683,6 +1741,151 @@
       setStatus(`Tap tempo — ${taps.length} taps`);
     } else {
       setStatus('Keep tapping in time…');
+    }
+  });
+
+  // ---- music-mv module: phase-locked beat grid + handoff ---------------------
+  // bpm-detective returns a scalar BPM and nothing else, so the grid is built here. An
+  // onset-strength envelope (10 ms hop) is scored against 100 candidate phases of the beat
+  // period; the phase with the most energy landing on the grid wins. That gives a first beat an
+  // agent can actually cut to, instead of assuming the song starts exactly on beat 1.
+  const mvEl = {
+    bpm: document.getElementById('mvBpm'),
+    offset: document.getElementById('mvOffset'),
+    beats: document.getElementById('mvBeats'),
+    dur: document.getElementById('mvDur'),
+    down: document.getElementById('mvDownload'),
+    prompt: document.getElementById('mvPrompt'),
+    note: document.getElementById('mvNote')
+  };
+  let mvHandoff = null;
+  let mvTimer = null;
+
+  function mvEnvelope(buffer) {
+    const sr = buffer.sampleRate;
+    const data = buffer.getChannelData(0);
+    const hop = Math.max(1, Math.floor(sr * 0.01));
+    const n = Math.floor(data.length / hop);
+    const energy = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let sum = 0;
+      const start = i * hop;
+      for (let j = 0; j < hop; j++) {
+        const v = data[start + j] || 0;
+        sum += v * v;
+      }
+      energy[i] = Math.sqrt(sum / hop);
+    }
+    const flux = new Float32Array(n);
+    for (let i = 2; i < n; i++) flux[i] = Math.max(0, energy[i] - energy[i - 1]);
+    return { flux: flux, hop: hop, sr: sr };
+  }
+
+  function mvGrid(buffer, bpm) {
+    const e = mvEnvelope(buffer);
+    const beatSec = 60 / bpm;
+    const perSec = e.sr / e.hop;
+    const steps = 100;
+    let bestScore = -1;
+    let bestPhase = 0;
+    for (let k = 0; k < steps; k++) {
+      const phase = (k / steps) * beatSec;
+      let score = 0;
+      for (let t = phase; t < buffer.duration; t += beatSec) {
+        const idx = Math.floor(t * perSec);
+        let peak = 0;
+        for (let d = -2; d <= 2; d++) {
+          const v = e.flux[idx + d] || 0;
+          if (v > peak) peak = v;
+        }
+        score += peak;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestPhase = phase;
+      }
+    }
+    const count = Math.max(1, Math.floor((buffer.duration - bestPhase) / beatSec) + 1);
+    const times = [];
+    for (let i = 0; i < count; i++) times.push(Number((bestPhase + i * beatSec).toFixed(4)));
+    return { first: bestPhase, beatSec: beatSec, count: count, times: times };
+  }
+
+  function mvRefresh() {
+    if (!mvEl.bpm) return;
+    if (!audioBuffer || !currentBpm) {
+      mvEl.bpm.textContent = currentBpm ? currentBpm.toFixed(1) : '--';
+      mvEl.offset.textContent = '--';
+      mvEl.beats.textContent = '--';
+      mvEl.dur.textContent = '--';
+      mvEl.down.disabled = true;
+      mvEl.prompt.disabled = true;
+      mvHandoff = null;
+      return;
+    }
+    const grid = mvGrid(audioBuffer, currentBpm);
+    mvEl.bpm.textContent = currentBpm.toFixed(1);
+    mvEl.offset.textContent = grid.first.toFixed(2) + ' s';
+    mvEl.beats.textContent = String(grid.count);
+    mvEl.dur.textContent = audioBuffer.duration.toFixed(1) + ' s';
+    mvHandoff = {
+      module: 'music-mv',
+      source: 'https://bpmfinder.ca/app.html',
+      file: lastFileName || 'track',
+      bpm: Number(currentBpm.toFixed(3)),
+      duration_s: Number(audioBuffer.duration.toFixed(3)),
+      beats: {
+        count: grid.count,
+        interval_s: Number(grid.beatSec.toFixed(6)),
+        first_beat_s: Number(grid.first.toFixed(4)),
+        times_s: grid.times
+      },
+      styles: ['pixel', 'collage', 'crayon', 'diorama'],
+      steps: ['read the song', 'pick a style', 'draw the character', 'storyboard',
+              'sketch then render', 'review and revise'],
+      generated_at: new Date().toISOString()
+    };
+    mvEl.down.disabled = false;
+    mvEl.prompt.disabled = false;
+    mvEl.note.textContent = 'Grid locked — ' + grid.count + ' beats, first at '
+      + grid.first.toFixed(2) + ' s. Nothing was uploaded.';
+  }
+
+  function mvSchedule() {
+    if (mvTimer) clearTimeout(mvTimer);
+    mvTimer = setTimeout(mvRefresh, 250);
+  }
+  window.mvRefresh = mvRefresh;
+  window.mvSchedule = mvSchedule;
+
+  if (mvEl.down) mvEl.down.addEventListener('click', function () {
+    if (!mvHandoff) return;
+    const base = (lastFileName || 'track').replace(/\.[^.]+$/, '');
+    const blob = new Blob([JSON.stringify(mvHandoff, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = base + '.song.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    setStatus('song.json saved — hand it to your agent with the music-mv skill.');
+  });
+
+  if (mvEl.prompt) mvEl.prompt.addEventListener('click', async function () {
+    if (!mvHandoff) return;
+    const g = mvHandoff.beats;
+    const text = 'Make a music video for ' + mvHandoff.file + ' with the music-mv skill. '
+      + 'The beat grid is in song.json: ' + mvHandoff.bpm + ' BPM, ' + g.count + ' beats, '
+      + 'first beat at ' + g.first_beat_s + ' s, one beat every ' + g.interval_s + ' s. '
+      + 'Cut picture to those beats. Follow the six steps and stop for my OK at each one. '
+      + 'Style: (pick pixel / collage / crayon / diorama).';
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('Agent prompt copied.');
+    } catch (e) {
+      setStatus('Could not copy — select the prompt manually.', true);
     }
   });
 </script>
