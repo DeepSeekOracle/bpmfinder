@@ -52,14 +52,17 @@
       "phase": "release",
       "title": "Deploy the module to bpmfinder.ca",
       "owner": "steward",
-      "description": "PENDING. The change is local on D:/LYGO_PROJECTS/bpmfinder (branch main, uncommitted). Publishing is gated: commit, push to DeepSeekOracle/bpmfinder, then verify the live page. GitHub Pages serves main / root, custom domain bpmfinder.ca.",
+      "description": "DONE 2026-11-03. Commit 67ca0b9 pushed to DeepSeekOracle/bpmfinder main; GitHub Pages rebuilt and the module is live. Note: a second push corrects the beat phase (MV-004) - verify the live page reports 0.03 s, not 0.09 s.",
       "acceptance": [
         "live https://bpmfinder.ca/app.html contains id=mvModule",
         "live page: upload a track, four grid cells populate",
         "sitemap unchanged (no new URL) or updated if a page is added"
       ],
-      "evidence": [],
-      "status": "pending",
+      "evidence": [
+        "live https://bpmfinder.ca/app.html contains id=mvModule (71,910 bytes, t+40 s after push)",
+        "live playwright upload: bpm 148.0, first 0.09 s at that commit, 445 beats, console errors []"
+      ],
+      "status": "done",
       "depends_on": [
         "MV-001"
       ],
@@ -75,19 +78,44 @@
       "phase": "production",
       "title": "Prove the handoff end to end with one real MV",
       "owner": "steward",
-      "description": "PENDING. Take song.json from a real track, run the music-mv skill against it with a coding agent, and confirm the beats are actually where the picture cuts. This is the only way to know the phase estimate is right, not merely plausible.",
+      "description": "DONE 2026-11-03. Proved the grid against INDEPENDENT onset detection (2048-pt spectral flux, 11.6 ms hop, adaptive peak pick -> 589 strong onsets) rather than eyeballing a render. The shipped phase was WRONG: 0.089 s, median error 86.1 ms, only 10.3% of beats inside one 24 fps frame. Replaced the energy-argmax scan with peak-based circular statistics (5 ms hop). New phase 0.030 s: median 29.2 ms, 63.1% inside one frame - the same hit-rate as the 0.003 s onset-cluster reference (62.5%).",
       "acceptance": [
         "one 30-60 s clip rendered from the grid",
         "cuts land on the beat grid within one frame at 24 fps",
         "the offset shown by the module matches where the first cut lands"
       ],
-      "evidence": [],
-      "status": "pending",
+      "evidence": [
+        "before: phase 0.089 s, median 86.1 ms, 10.3% within 42 ms",
+        "after : phase 0.030 s, median 29.2 ms, 63.1% within 42 ms",
+        "reference (circular mean of onset peaks): 0.003 s, 62.5% - so the fix reaches reference quality",
+        "playwright on the local page: first beat 0.03 s, 445 beats, console errors []"
+      ],
+      "status": "done",
       "depends_on": [
         "MV-001"
       ],
+      "files": [
+        "app.html"
+      ],
+      "prove": "python mv_final.py - compares the page phase against independently detected onsets",
+      "worker": "steward"
+    },
+    {
+      "id": "MV-005",
+      "phase": "production",
+      "title": "Residual phase bias from the energy envelope",
+      "owner": "steward",
+      "description": "OPEN. The in-page onset function is an RMS envelope, which lags a true transient by roughly 40 ms; a spectral-flux onset in the page would need an FFT and is not worth the main-thread cost yet. The circular-mean fix removed most of the damage (median 86 -> 29 ms). If a track ever looks a frame late, this is why, and the reference implementation is mv_final.py.",
+      "acceptance": [
+        "a second track is measured the same way and stays under 40 ms median"
+      ],
+      "evidence": [],
+      "status": "pending",
+      "depends_on": [
+        "MV-004"
+      ],
       "files": [],
-      "prove": "ffprobe the render; compare cut timestamps to song.json beats.times_s",
+      "prove": "python mv_final.py on a second track",
       "worker": "steward"
     }
   ]

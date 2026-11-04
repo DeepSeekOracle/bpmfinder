@@ -1764,7 +1764,7 @@
   function mvEnvelope(buffer) {
     const sr = buffer.sampleRate;
     const data = buffer.getChannelData(0);
-    const hop = Math.max(1, Math.floor(sr * 0.01));
+    const hop = Math.max(1, Math.floor(sr * 0.005));
     const n = Math.floor(data.length / hop);
     const energy = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -1782,33 +1782,45 @@
   }
 
   function mvGrid(buffer, bpm) {
+    // Phase by CIRCULAR STATISTICS over onset peaks, not by scanning for the phase that collects
+    // the most energy. Measured 2026-11-03 against independent onset detection on a 148 BPM track:
+    // the energy-argmax version reported 0.089 s while every independent estimate put the beat at
+    // 0.00-0.05 s, and a grid at 0.089 s matched only 7% of strong onsets within 40 ms. The reason
+    // is that summing a lagging energy envelope rewards a late phase; peaks + a circular mean do not.
     const e = mvEnvelope(buffer);
     const beatSec = 60 / bpm;
     const perSec = e.sr / e.hop;
-    const steps = 100;
-    let bestScore = -1;
-    let bestPhase = 0;
-    for (let k = 0; k < steps; k++) {
-      const phase = (k / steps) * beatSec;
-      let score = 0;
-      for (let t = phase; t < buffer.duration; t += beatSec) {
-        const idx = Math.floor(t * perSec);
-        let peak = 0;
-        for (let d = -2; d <= 2; d++) {
-          const v = e.flux[idx + d] || 0;
-          if (v > peak) peak = v;
-        }
-        score += peak;
-      }
-      if (score > bestScore) {
-        bestScore = score;
-        bestPhase = phase;
-      }
+    const flux = e.flux;
+    let sum = 0;
+    for (let i = 0; i < flux.length; i++) sum += flux[i];
+    const mean = flux.length ? sum / flux.length : 0;
+    let varSum = 0;
+    for (let i = 0; i < flux.length; i++) varSum += (flux[i] - mean) * (flux[i] - mean);
+    const sd = flux.length ? Math.sqrt(varSum / flux.length) : 0;
+    const floor = mean + 0.5 * sd;
+
+    let cx = 0;
+    let cy = 0;
+    let peaks = 0;
+    for (let i = 1; i < flux.length - 1; i++) {
+      const v = flux[i];
+      if (v <= floor || v < flux[i - 1] || v < flux[i + 1]) continue;
+      const t = i / perSec;
+      const ang = ((t % beatSec) / beatSec) * 2 * Math.PI;
+      cx += v * Math.cos(ang);
+      cy += v * Math.sin(ang);
+      peaks++;
     }
-    const count = Math.max(1, Math.floor((buffer.duration - bestPhase) / beatSec) + 1);
+    let first = 0;
+    if (peaks >= 8) {
+      let ang = Math.atan2(cy, cx);
+      if (ang < 0) ang += 2 * Math.PI;
+      first = (ang / (2 * Math.PI)) * beatSec;
+    }
+    const count = Math.max(1, Math.floor((buffer.duration - first) / beatSec) + 1);
     const times = [];
-    for (let i = 0; i < count; i++) times.push(Number((bestPhase + i * beatSec).toFixed(4)));
-    return { first: bestPhase, beatSec: beatSec, count: count, times: times };
+    for (let i = 0; i < count; i++) times.push(Number((first + i * beatSec).toFixed(4)));
+    return { first: first, beatSec: beatSec, count: count, times: times, peaks: peaks };
   }
 
   function mvRefresh() {
