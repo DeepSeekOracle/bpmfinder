@@ -1058,12 +1058,12 @@
     background: #171310; border: 1px solid var(--panel-edge); color: var(--muted); font-size: 11.5px; }
   .mw-more:hover { color: var(--text); border-color: var(--amber-dim); }
   .mw-coverage { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-  .mw-coverage li { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: baseline;
-    font-size: 11.5px; color: var(--muted); }
+  .mw-coverage li { display: grid; grid-template-columns: 16px 1fr; gap: 2px 8px; align-items: baseline;
+    font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
   .mw-coverage .ran .mw-check { color: #4ade80; }
   .mw-coverage .skipped .mw-check { color: var(--warn); }
   .mw-cov-name { color: #cfc6bc; }
-  .mw-cov-detail { font: 400 10.5px/1.4 'JetBrains Mono', monospace; color: #7d746b; text-align: right; }
+  .mw-cov-detail { grid-column: 2; font: 400 10.5px/1.45 'JetBrains Mono', monospace; color: #7d746b; }
   .mw-notes { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px;
     font: 400 11px/1.5 'JetBrains Mono', monospace; color: #9d938a; }
   .mw-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
@@ -1078,7 +1078,7 @@
   @media (max-width: 640px) {
     .mw-grid { grid-template-columns: 1fr; }
     .mw-tag-label { display: none; }
-    .mw-cov-detail { display: none; }
+    .mw-cov-detail { font-size: 10px; }
   }
 </style>
 </head>
