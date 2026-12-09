@@ -1080,6 +1080,14 @@
     .mw-tag-label { display: none; }
     .mw-cov-detail { font-size: 10px; }
   }
+
+  .lygo-rumble-embed.lygo-tv-frame { padding-bottom: 0; height: 640px; }
+  @media (max-width: 700px) { .lygo-rumble-embed.lygo-tv-frame { height: 520px; } }
+  .lygo-tv-rooms { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0 0; }
+  .lygo-tv-rooms button { padding: 7px 12px; border-radius: 999px; cursor: pointer; font-size: 12px;
+    border: 1px solid rgba(62,168,160,.35); background: #0d1117; color: #cfe9e5; }
+  .lygo-tv-rooms button:hover { border-color: #3ea8a0; color: #fff; }
+  .lygo-tv-rooms button.on { background: #3ea8a0; color: #04221f; border-color: transparent; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -1102,80 +1110,62 @@
 </noscript>
 <div class="page-shell">
 
-<script>
-(function () {
-  // Always-live player: uses current livestream embed id (public), never stream keys / API secrets.
-  var PUB = '1th29y';
-  var FALLBACK_EMBED = 'v7b5p30';
-  var frame = document.getElementById('rumbleLiveFrame');
-  var badge = document.getElementById('rumbleLiveBadge');
-  var meta = document.getElementById('rumbleLiveMeta');
-  var link = document.getElementById('rumbleLiveLink');
 
-  function setPlayer(d) {
-    var id = (d && d.embed_id) ? String(d.embed_id) : FALLBACK_EMBED;
-    if (id.charAt(0) !== 'v') id = 'v' + id;
-    var live = !!(d && d.is_live);
-    var title = (d && d.title) ? String(d.title) : 'Excavationpro Live';
-    var watch = (d && d.watch_url) ? String(d.watch_url)
-      : ('https://rumble.com/Excavationpro/live?mref=' + PUB + '&mc=2p3fp');
-    if (frame) {
-      var next = 'https://rumble.com/embed/' + encodeURIComponent(id) + '/?pub=' + encodeURIComponent(PUB);
-      if (frame.getAttribute('src') !== next) frame.setAttribute('src', next);
-    }
-    if (badge) badge.hidden = !live;
-    if (meta) {
-      meta.textContent = live
-        ? ('LIVE now — ' + title)
-        : ('Not live right now — player keeps last stream embed. Open Rumble for schedule.');
-    }
-    if (link) link.href = watch;
-  }
 
-  function loadStatus() {
-    // Public status file only (no API keys). Refresh with tools/refresh_rumble_live_status.py
-    var url = 'data/rumble-live.json?t=' + Date.now();
-    fetch(url, { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        setPlayer(d || { embed_id: FALLBACK_EMBED, is_live: true, title: 'Excavationpro Live' });
-      })
-      .catch(function () {
-        setPlayer({ embed_id: FALLBACK_EMBED, is_live: true, title: 'Excavationpro Live' });
-      });
-  }
-
-  loadStatus();
-  // Re-check every 3 minutes so a new stream id can pick up after status JSON is refreshed
-  setInterval(loadStatus, 180000);
-})();
-</script>
-
-<section class="lygo-rumble-live" aria-label="Excavationpro Rumble always-live feed">
+<section class="lygo-rumble-live" aria-label="LYGO TV live channels">
   <h2 class="lygo-rumble-title">
-    <span class="lygo-live-badge" id="rumbleLiveBadge" hidden>LIVE</span>
-    Excavationpro Live — always-on feed
+    <span class="lygo-live-badge">LIVE</span>
+    LYGO TV — live channels
   </h2>
-  <div class="lygo-rumble-embed">
-    <!-- Live HLS embed (not a one-off VOD). ID refreshed from data/rumble-live.json -->
+  <div class="lygo-rumble-embed lygo-tv-frame">
+    <!-- The portal itself, framed. ?ch= opens a room; the full portal carries the whole channel list. -->
     <iframe
-      id="rumbleLiveFrame"
-      title="Excavationpro Rumble live stream"
-      src="https://rumble.com/embed/v7b5p30/?pub=1th29y"
+      id="lygoTvFrame"
+      title="LYGO TV portal — live channels"
+      src="https://excavationpro.ca/LYGOTV/?embed=1&amp;ch=rumble_live"
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
       allowfullscreen
-      loading="eager"
+      loading="lazy"
       referrerpolicy="strict-origin-when-cross-origin"></iframe>
   </div>
-  <p class="lygo-rumble-meta" id="rumbleLiveMeta">Loading live status…</p>
-  <div class="lygo-rumble-cta-row" role="group" aria-label="Rumble referral and live links">
-    <a class="lygo-rumble-cta primary" href="https://rumble.com/register/Excavationpro/" target="_blank" rel="noopener noreferrer sponsored">Join Rumble via Excavationpro</a>
-    <a class="lygo-rumble-cta secondary" id="rumbleLiveLink" href="https://rumble.com/Excavationpro/live?mref=1th29y&amp;mc=2p3fp" target="_blank" rel="noopener noreferrer">Watch LIVE</a>
+  <div class="lygo-tv-rooms" role="group" aria-label="Choose a live room">
+    <button type="button" class="on" data-ch="rumble_live">Rumble</button>
+    <button type="button" data-ch="kick_live">Kick</button>
+    <button type="button" data-ch="twitch_live">Twitch</button>
+    <button type="button" data-ch="yt_justin_live">YouTube · Justin</button>
+    <button type="button" data-ch="yt_excav_live">YouTube · Excav</button>
   </div>
-  <p class="lygo-rumble-link" style="margin-top:8px">
-    Referral: <a href="https://rumble.com/register/Excavationpro/" target="_blank" rel="noopener noreferrer sponsored">rumble.com/register/Excavationpro</a>
-  </p>
+  <p class="lygo-rumble-meta" id="rumbleLiveMeta">Opens on the Rumble room. Pick any room above, or open the full portal for FAST lists, topics and saved channels.</p>
+  <div class="lygo-rumble-cta-row" role="group" aria-label="LYGO TV links">
+    <a class="lygo-rumble-cta primary" href="https://excavationpro.ca/LYGOTV/" target="_blank" rel="noopener">Open full LYGO TV &nearr;</a>
+    <a class="lygo-rumble-cta secondary" href="https://rumble.com/Excavationpro/live" target="_blank" rel="noopener noreferrer">Rumble channel</a>
+  </div>
 </section>
+
+<script>
+(function () {
+  var frame = document.getElementById('lygoTvFrame');
+  var room = document.querySelector('.lygo-tv-rooms');
+  if (!frame || !room) return;
+  var KEY = document.documentElement.getAttribute('data-cookie-key') || 'chatagent_cookies';
+  function consented() {
+    try { return localStorage.getItem(KEY) === 'accepted'; } catch (e) { return false; }
+  }
+  function src(ch) {
+    return 'https://excavationpro.ca/LYGOTV/?embed=1&ch=' + encodeURIComponent(ch) +
+      (consented() ? '&consent=1' : '');
+  }
+  // if this page's visitor already accepted, tell the framed portal so it does not ask again
+  if (consented()) frame.src = src('rumble_live');
+  room.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-ch]');
+    if (!b) return;
+    room.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+    b.classList.add('on');
+    frame.src = src(b.getAttribute('data-ch'));
+  });
+})();
+</script>
 
 <div class="music-portal-strip" aria-label="Excavationpro music portal">
   <p>
