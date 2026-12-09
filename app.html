@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Free BPM Finder Online — Detect Song Tempo | BPMfinder.ca</title>
 <meta name="title" content="Free BPM Finder Online — Detect Song Tempo | BPMfinder.ca">
-<meta name="description" content="Drop an MP3, WAV, or FLAC and read the tempo in your browser. Private local analysis, confidence score, tap tempo, half/double, and delay times.">
+<meta name="description" content="Drop an MP3, WAV, or FLAC: read the tempo in your browser and scan every metadata tag, encoder signature, and watermark marker. Private, local, copyable report.">
 <meta name="author" content="Justin Helmer / Excavationpro / LYGO">
 <meta name="application-name" content="BPMfinder.ca">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -976,6 +976,110 @@
   .mv-steps ol { margin: .5rem 0 .4rem 1.15rem; padding: 0; }
   .mv-steps li { margin: .2rem 0; }
   .mv-steps a { color: var(--amber); }
+
+  /* ---- DEEP META WAVE SCANNER ---------------------------------------- */
+  .mw { margin: 26px 0 4px; padding: 18px 16px 14px; text-align: left;
+    border: 1px solid var(--panel-edge); border-radius: 14px;
+    background: linear-gradient(180deg, #16120f 0%, #0f0c0a 100%); }
+  .mw[hidden] { display: none; }
+  .mw [hidden] { display: none !important; }
+  .mw-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+  .mw-eyebrow { margin: 0 0 6px; font: 600 10px/1 'JetBrains Mono', monospace;
+    letter-spacing: 0.22em; text-transform: uppercase; color: var(--teal); }
+  .mw h2 { margin: 0; font-size: 19px; letter-spacing: -0.01em; color: var(--text); }
+  .mw-file { margin: 6px 0 0; font: 400 11px/1.4 'JetBrains Mono', monospace; color: var(--muted); word-break: break-all; }
+  .mw-verdict { display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+    border: 1px solid var(--panel-edge); border-radius: 10px; padding: 8px 12px; min-width: 108px; }
+  .mw-level { font: 700 10.5px/1 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: var(--muted); }
+  .mw-score { font: 700 22px/1 'JetBrains Mono', monospace; color: var(--text); }
+  .mw-score small { font: 400 11px/1 'JetBrains Mono', monospace; color: var(--muted); }
+  .mw-verdict.is-clear { border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.06); }
+  .mw-verdict.is-clear .mw-level { color: #4ade80; }
+  .mw-verdict.is-review { border-color: rgba(232,161,60,.5); background: rgba(232,161,60,.07); }
+  .mw-verdict.is-review .mw-level { color: var(--amber); }
+  .mw-verdict.is-flagged { border-color: rgba(217,99,74,.55); background: rgba(217,99,74,.08); }
+  .mw-verdict.is-flagged .mw-level { color: var(--warn); }
+  .mw-sub { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .mw-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .mw-badge { font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: 0.08em;
+    padding: 5px 9px; border-radius: 999px; border: 1px solid var(--panel-edge); color: var(--muted); }
+  .mw-badge.crit { color: #f0a094; border-color: rgba(217,99,74,.5); background: rgba(217,99,74,.1); }
+  .mw-badge.warn { color: var(--amber); border-color: rgba(232,161,60,.4); background: rgba(232,161,60,.08); }
+  .mw-badge.info { color: var(--teal); border-color: rgba(62,168,160,.4); background: rgba(62,168,160,.07); }
+  .mw-badge.clear { color: #4ade80; border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.07); }
+  .mw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .mw-box { border: 1px solid var(--panel-edge); border-radius: 10px; padding: 10px 12px; background: #0d0a09; }
+  .mw-box h3 { margin: 0 0 8px; font: 600 9.5px/1 'JetBrains Mono', monospace;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  .mw-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0;
+    border-bottom: 1px dashed rgba(47,40,35,.65); }
+  .mw-row:last-child { border-bottom: 0; }
+  .mw-k { font-size: 11px; color: var(--muted); }
+  .mw-v { font-size: 11.5px; color: var(--text); text-align: right; word-break: break-word; }
+  .mw-v.mono { font-family: 'JetBrains Mono', monospace; }
+  .mw-section { margin-top: 18px; }
+  .mw-section h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+    font: 600 10.5px/1 'JetBrains Mono', monospace; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--teal); }
+  .mw-count { color: var(--muted); font-weight: 400; }
+  .mw-hint { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 10.5px; }
+  .mw-findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .mw-find { border: 1px solid var(--panel-edge); border-left: 3px solid var(--panel-edge);
+    border-radius: 8px; padding: 9px 11px; background: #0d0a09; }
+  .mw-find.critical { border-left-color: var(--warn); }
+  .mw-find.warn { border-left-color: var(--amber); }
+  .mw-find.info { border-left-color: var(--teal); }
+  .mw-find-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .mw-sev { font: 700 9px/1 'JetBrains Mono', monospace; letter-spacing: 0.1em;
+    padding: 3px 5px; border-radius: 4px; background: #1c1613; color: var(--muted); }
+  .mw-find.critical .mw-sev { color: #f0a094; }
+  .mw-find.warn .mw-sev { color: var(--amber); }
+  .mw-find.info .mw-sev { color: var(--teal); }
+  .mw-find strong { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .mw-cat { margin-left: auto; font: 400 10px/1 'JetBrains Mono', monospace; color: var(--muted); }
+  .mw-find p { margin: 6px 0 0; font-size: 12px; line-height: 1.55; color: #cfc6bc; }
+  .mw-tools { margin-bottom: 8px; }
+  .mw-tools input { width: 100%; padding: 7px 10px; border-radius: 8px; font-size: 12px;
+    background: #0a0807; border: 1px solid var(--panel-edge); color: var(--text); }
+  .mw-tools input::placeholder { color: #6a625a; }
+  .mw-tags { max-height: 330px; overflow: auto; padding: 6px; border-radius: 8px;
+    border: 1px solid var(--panel-edge); background: #0a0807; }
+  .mw-tag { display: block; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.05);
+    font: 400 11px/1.45 'JetBrains Mono', monospace; }
+  .mw-tag:last-child { border-bottom: 0; }
+  .mw-tag:nth-child(odd) { background: rgba(255,255,255,.018); }
+  .mw-tag-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .mw-tag-src { padding: 1px 5px; border-radius: 4px; font-size: 9px; letter-spacing: .08em;
+    text-transform: uppercase; color: #a2894f; border: 1px solid #2e2619; background: #15110c; }
+  .mw-tag-key { color: var(--teal); font-weight: 600; }
+  .mw-tag-label { margin-left: auto; font-size: 10.5px; color: var(--muted); }
+  .mw-tag-val { display: block; margin-top: 3px; color: #d8cfc5; word-break: break-word; }
+  .mw-more { margin-top: 8px; width: 100%; padding: 7px; border-radius: 8px; cursor: pointer;
+    background: #171310; border: 1px solid var(--panel-edge); color: var(--muted); font-size: 11.5px; }
+  .mw-more:hover { color: var(--text); border-color: var(--amber-dim); }
+  .mw-coverage { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .mw-coverage li { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: baseline;
+    font-size: 11.5px; color: var(--muted); }
+  .mw-coverage .ran .mw-check { color: #4ade80; }
+  .mw-coverage .skipped .mw-check { color: var(--warn); }
+  .mw-cov-name { color: #cfc6bc; }
+  .mw-cov-detail { font: 400 10.5px/1.4 'JetBrains Mono', monospace; color: #7d746b; text-align: right; }
+  .mw-notes { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px;
+    font: 400 11px/1.5 'JetBrains Mono', monospace; color: #9d938a; }
+  .mw-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+  .mw-btn { padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+    background: #171310; border: 1px solid var(--panel-edge); color: var(--text); }
+  .mw-btn:hover { border-color: var(--amber-dim); }
+  .mw-btn.primary { background: var(--amber); border-color: var(--amber); color: #171106; }
+  .mw-btn.primary:hover { filter: brightness(1.06); }
+  .mw-copied { font: 500 11px/1 'JetBrains Mono', monospace; color: var(--teal); min-height: 1em; }
+  .mw-caveat { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed rgba(47,40,35,.8);
+    font-size: 11px; line-height: 1.55; color: #7d746b; }
+  @media (max-width: 640px) {
+    .mw-grid { grid-template-columns: 1fr; }
+    .mw-tag-label { display: none; }
+    .mw-cov-detail { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -1087,7 +1191,7 @@
   <div class="rack-head">
     <p class="eyebrow">LYGO / Biophase7 / Creative</p>
     <h1>Free BPM tool — tempo detector app</h1>
-    <p class="lede">Drop MP3, WAV, or FLAC — tempo is analyzed privately in your browser (no signup, no server upload). Extra tools: ±1 BPM, delay times, preview, copy &amp; share.</p>
+    <p class="lede">Drop MP3, WAV, or FLAC — tempo and the file's metadata are analyzed privately in your browser (no signup, no server upload). You get the BPM, a confidence score, delay times, and a deep scan of every tag, encoder string, and watermark signal in the file.</p>
   </div>
 
   <div class="dropzone" id="dropzone">
@@ -1129,6 +1233,8 @@
     </thead>
     <tbody id="delayBody"></tbody>
   </table>
+
+  <section class="mw" id="mwPanel" aria-label="Metadata and wave scan report"></section>
 
   <div class="share-row" id="shareRow" aria-label="Share this tool">
     <a class="share-btn x" id="shareX" href="#" target="_blank" rel="noopener noreferrer">Share on X</a>
@@ -1206,6 +1312,27 @@
 </article>
 
 <style>#how-to-read-confidence a{color:#6ee0a8;text-decoration:underline}#how-to-read-confidence a:hover{color:#c8e07a}</style>
+<article class="bpm-seo-guide lygo-panel" id="metadata-scanner">
+  <h2>Deep metadata and wave scanner</h2>
+  <div class="bpm-seo-body">
+    <p>Every audio file carries a paper trail. ID3 frames, Vorbis comments, MP4 atoms, RIFF chunks, an encoder string, a vendor name, sometimes a prompt and a generation timestamp. Most of it is invisible in a player, and some of it decides whether a distributor accepts a track. The scanner runs the moment you drop a file, alongside the tempo check, and writes all of it into one report you can copy.</p>
+
+    <h3>What it reads</h3>
+    <p><strong>Every tag field,</strong> not just title and artist: ID3v2.3 and v2.4 frames (including TXXX, COMM, PRIV, GEOB, APIC, TCOP, TSSE, TENC and MCDI), ID3v1, APEv2, FLAC and Ogg Vorbis comments, MP4 <code>ilst</code> atoms including freeform fields, and the RIFF chunks in a WAV — LIST/INFO, bext, iXML, cue and the embedded ID3 block.</p>
+    <p><strong>Generator signatures.</strong> A database of names that show up when a track came out of an AI music tool rather than a DAW: Suno, Udio, Riffusion, MusicGen, Stable Audio, ElevenLabs, Lyria, MusicLM and others, checked in the tag values and in the raw bytes.</p>
+    <p><strong>Distribution and tracking markers.</strong> Distributor names, ISRCs, mastering services, Content ID and fingerprint vendors, DJ-library payloads (Serato, rekordbox, Mixed In Key), and the encoder chain that tells you a file was converted rather than exported.</p>
+    <p><strong>The waveform itself.</strong> Spectral edge and high-band energy (this is how you catch a lossy re-encode), DC offset, clipping, crest factor, stereo correlation, digital silence at the edges, and — for 16-bit WAVs — a probe of the lowest bit plane, which is where a naive LSB watermark lives.</p>
+
+    <h3>How to read the verdict</h3>
+    <p><strong>NO FLAGS</strong> means no generator, distributor or tracking marker turned up, and the measured notes are ordinary. It does not mean the file is original. <strong>REVIEW</strong> means warning-level evidence: a suspiciously hard cutoff, an unusual payload, a signal worth checking by ear. <strong>FLAGGED</strong> means a critical marker: a generator name, a tracking vendor, or a repeating pattern in the low bit plane.</p>
+    <p>The score is a summary of the evidence, not a moral grade. A clean master that went through a 128 kbps converter will score lower than a raw export; that is the score being honest about the encode, not about the music.</p>
+
+    <h3>What no browser tool can do</h3>
+    <p>It cannot decode a professional watermark. Commercial watermarking is designed to survive re-encoding and to be unreadable without the vendor's key, so no public tool can prove who registered a track. It also cannot fingerprint a melody against a database. What it can do is show you every written marker in the file and every measurable anomaly in the audio, which is what you need before you upload, licence, or accept a delivery.</p>
+    <p>The scan never uploads anything. It reads the bytes you dropped, writes the panel, and forgets the file when you close the tab.</p>
+  </div>
+</article>
+
 <article class="bpm-seo-guide lygo-panel" id="how-to-read-confidence">
   <h2>How to read the confidence score</h2>
   <div class="bpm-seo-body">
@@ -1440,6 +1567,8 @@
 })();
 </script>
 <script type="module">
+  import { scan as metaWaveScan, createUI as createMetaWaveUI } from '/assets/mw/index.js';
+
   let detect;
   try {
     detect = (await import('https://cdn.jsdelivr.net/npm/bpm-detective/+esm')).default;
@@ -1466,6 +1595,9 @@
   const previewAudio = document.getElementById('previewAudio');
   const delayTable = document.getElementById('delayTable');
   const delayBody  = document.getElementById('delayBody');
+  const mwPanelEl  = document.getElementById('mwPanel');
+  const mwUI       = mwPanelEl ? createMetaWaveUI(mwPanelEl) : null;
+  let currentFileType = '';
 
   let currentBpm = null;
   let audioBuffer = null;
@@ -1619,6 +1751,23 @@
     }
   }
 
+  async function runMetaScan(bytes, buffer, bpm, confidence) {
+    if (!mwUI) return;
+    try {
+      await metaWaveScan({
+        file: { name: lastFileName, type: currentFileType },
+        bytes: bytes,
+        buffer: buffer,
+        bpm: bpm,
+        confidence: confidence,
+        ui: mwUI
+      });
+    } catch (e) {
+      if (window.console) console.warn('meta scan failed', e);
+      mwUI.fail(e);
+    }
+  }
+
   async function handleFile(file) {
     if (!file) return;
     if (!detect) return;
@@ -1626,6 +1775,7 @@
     setBpm(null);
     confRow.style.display = 'none';
     lastFileName = file.name || 'audio';
+    currentFileType = file.type || '';
 
     if (objectUrl) {
       try { URL.revokeObjectURL(objectUrl); } catch (e) {}
@@ -1637,12 +1787,17 @@
       previewAudio.style.display = 'block';
     }
 
+    const arrayBuf = await file.arrayBuffer();
+    // decodeAudioData detaches its input, and the scanner still needs the bytes
+    const scanBytes = new Uint8Array(arrayBuf.slice(0));
+
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     let buffer;
     try {
-      buffer = await audioCtx.decodeAudioData(await file.arrayBuffer());
+      buffer = await audioCtx.decodeAudioData(arrayBuf);
     } catch (e) {
-      setStatus('Could not decode this file — try a different format.', true);
+      setStatus('Could not decode this audio — the metadata scan below still ran.', true);
+      await runMetaScan(scanBytes, null, null, null);
       return;
     }
     audioBuffer = buffer;
@@ -1657,21 +1812,28 @@
     } catch (e) {
       setStatus('Could not detect a beat — try tap tempo below instead.', true);
       drawWaveform(buffer, null);
+      await runMetaScan(scanBytes, buffer, null, null);
       return;
     }
 
     setBpm(bpm);
     drawWaveform(buffer, bpm);
-    setStatus(`Detected from ${file.name}`);
+    setStatus('Detected from ' + file.name);
 
-    const { confidence } = await estimateConfidence(buffer);
-    confRow.style.display = 'flex';
-    confFill.style.width = `${Math.round(confidence * 100)}%`;
-    confFill.style.background = confidence > 0.7 ? '#3ea8a0' : confidence > 0.4 ? '#e8a13c' : '#d9634a';
-    if (window.mvRefresh) window.mvRefresh();
-    if (confidence < 0.4) {
-      setStatus('Low confidence — check ÷2/×2, or verify with tap tempo.', true);
-    }
+    let confidence = null;
+    try {
+      const est = await estimateConfidence(buffer);
+      confidence = est.confidence;
+      confRow.style.display = 'flex';
+      confFill.style.width = Math.round(confidence * 100) + '%';
+      confFill.style.background = confidence > 0.7 ? '#3ea8a0' : confidence > 0.4 ? '#e8a13c' : '#d9634a';
+      if (window.mvRefresh) window.mvRefresh();
+      if (confidence < 0.4) {
+        setStatus('Low confidence — check ÷2/×2, or verify with tap tempo.', true);
+      }
+    } catch (e) {}
+
+    await runMetaScan(scanBytes, buffer, bpm, confidence);
   }
 
   fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
